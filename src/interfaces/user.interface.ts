@@ -6,6 +6,8 @@ export interface User {
   administrador: 'true' | 'false'
 }
 
+export type UserPayload = Omit<User, '_id'>
+
 export interface UserList {
   quantidade: number
   usuarios: User[]

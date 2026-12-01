@@ -6,3 +6,11 @@ export interface ApiResponse<T> {
 }
 
 export type ValidationError = Record<string, string>
+
+export interface MessageResponse {
+  message: string
+}
+
+export interface CreatedResponse extends MessageResponse {
+  _id: string
+}

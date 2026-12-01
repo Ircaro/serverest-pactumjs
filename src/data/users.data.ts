@@ -8,6 +8,14 @@ export const seedUser = {
 } as const
 
 export const userMessages = {
+  created: 'Cadastro realizado com sucesso',
+  updated: 'Registro alterado com sucesso',
+  deleted: 'Registro excluído com sucesso',
+  nothingDeleted: 'Nenhum registro excluído',
+  duplicatedEmail: 'Este email já está sendo usado',
+  hasCart: 'Não é permitido excluir usuário com carrinho cadastrado',
+  required: (field: string) => `${field} é obrigatório`,
+  blank: (field: string) => `${field} não pode ficar em branco`,
   notFound: 'Usuário não encontrado',
   invalidId: 'id deve ter exatamente 16 caracteres alfanuméricos',
   invalidAdmin: "administrador deve ser 'true' ou 'false'",
