@@ -39,6 +39,14 @@ Or let the suite start and stop the API by itself, the same way CI does:
 npm run test:ci
 ```
 
+Run one test layer at a time:
+
+```bash
+npm run test:functional
+npm run test:contract
+npm run test:e2e
+```
+
 Run a single test case by its file, or filter by title with `GREP`:
 
 ```bash
@@ -57,17 +65,29 @@ src/
   interfaces/   request and response types
   schemas/      Joi contracts for the responses
   services/     one function per endpoint, wrapping the Pactum request
-  utils/        assertion helpers and session setup (creates a user and returns its token)
+  utils/        assertion helpers and session setup (creates a user and returns its id and token)
 tests/
   functional/   endpoint-level tests, one file per test case (USR-001-F.test.ts)
     users/      /usuarios
     login/      /login
     products/   /produtos
+  contract/     response shape and content type for every endpoint, success and error alike
+  e2e/          purchase journeys that chain several endpoints and check the side effects
 ```
+
+## Test layers
+
+| Layer | Question it answers | Where |
+|---|---|---|
+| Functional | Does each endpoint apply its business rules and validations? | `tests/functional` |
+| Contract | Does every response, success or error, keep the agreed shape and content type? | `tests/contract` |
+| End-to-end | Does a real purchase journey leave the system in the right state (stock, cart, user)? | `tests/e2e` |
+
+The contract layer uses strict Joi schemas, so an extra, missing or retyped field breaks the build even when the status code is still right.
 
 ## Test plan
 
-Test IDs follow the `[<RESOURCE>-<NUMBER>-<LEVEL>]` pattern, where the level is `F` for functional and `E` for end-to-end.
+Test IDs follow the `[<RESOURCE>-<NUMBER>-<LEVEL>]` pattern, where the level is `F` for functional, `C` for contract and `E` for end-to-end.
 
 | ID | Endpoint | Scenario | Technique |
 |---|---|---|---|
@@ -102,6 +122,14 @@ Test IDs follow the `[<RESOURCE>-<NUMBER>-<LEVEL>]` pattern, where the level is 
 | PRD-005-F | `POST /produtos` | Non-admin user is forbidden | Authorization |
 | PRD-006-F | `POST /produtos` | Price 0 and below, quantity -1 and blank description are rejected | Boundary value analysis, data-driven |
 | PRD-007-F | `GET /produtos/{_id}` | Unknown product id returns "not found" | Equivalence partitioning |
+| CTR-001-C | `GET /usuarios`, `GET /usuarios/{_id}` | 200 and 400 responses keep their contract | Contract |
+| CTR-002-C | `POST`, `PUT`, `DELETE /usuarios` | 201, 200 and 400 responses keep their contract | Contract |
+| CTR-003-C | `POST /login` | 200, 400 and 401 responses keep their contract | Contract |
+| CTR-004-C | `/produtos` | 200, 201, 400, 401 and 403 responses keep their contract | Contract |
+| CTR-005-C | `/carrinhos` | 200, 201 and 400 (insufficient stock) responses keep their contract | Contract |
+| E2E-001-E | Purchase journey | Finished purchase reserves stock, totals the cart and closes it | End-to-end, state transition |
+| E2E-002-E | Purchase journey | Canceled purchase returns every reserved item to stock | End-to-end, state transition |
+| E2E-003-E | Purchase journey | Customer with an open cart can only delete the account after finishing the purchase, and cannot open a second cart | End-to-end, business rule |
 
 ## API observations
 
@@ -113,5 +141,7 @@ Behaviors found while testing that would be reported as defects or risks in a pr
 - `administrador` is a string (`"true"`/`"false"`) instead of a boolean.
 - `PUT /usuarios/{_id}` with an unknown id silently creates a new user under a different id, so the caller cannot tell an edit from an insert by the URL it called.
 - `DELETE /usuarios/{_id}` with an unknown id returns `200 OK` with "Nenhum registro excluído" instead of `404 Not Found`.
+- Stock is taken from the product as soon as the item goes into the cart, before the purchase is finished, so an abandoned cart holds stock indefinitely.
+- `DELETE /carrinhos/concluir-compra` without an open cart returns `200 OK` with "Não foi encontrado carrinho para esse usuário".
 
 The tests assert the current behavior, so a change in any of these points breaks the suite on purpose.

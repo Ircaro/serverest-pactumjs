@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "scripts": {
     "test": "mocha \"tests/**/*.test.ts\"",
+    "test:functional": "mocha \"tests/functional/**/*.test.ts\"",
+    "test:contract": "mocha \"tests/contract/**/*.test.ts\"",
+    "test:e2e": "mocha \"tests/e2e/**/*.test.ts\"",
     "api": "serverest --nodoc --timeout 3600",
     "test:ci": "start-server-and-test \"serverest --nodoc --timeout 3600\" http-get://localhost:3000/usuarios test",
     "lint": "biome check .",
